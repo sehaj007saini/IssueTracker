@@ -1,0 +1,110 @@
+name: CD Pipeline - Deploy to Render
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # Allow manual deployment
+
+jobs:
+  deploy:
+    name: Deploy to Render.com
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Notify Deployment Start
+        run: |
+          echo "🚀 Starting deployment to Render.com"
+          echo "📦 Backend: issuetracker-backend"
+          echo "📦 Frontend: issuetracker-frontend"
+
+      - name: Wait for Render Deploy
+        run: |
+          echo "⏳ Waiting for automatic Render deployment..."
+          echo "Render will automatically deploy from this push"
+          sleep 10
+
+      - name: Health Check - Backend
+        run: |
+          echo "🏥 Checking backend health..."
+          max_attempts=30
+          attempt=0
+          
+          while [ $attempt -lt $max_attempts ]; do
+            if curl -f -s -o /dev/null -w "%{http_code}" https://issuetracker-backend.onrender.com/actuator/health | grep -q "200"; then
+              echo "✅ Backend is healthy!"
+              break
+            fi
+            
+            attempt=$((attempt + 1))
+            echo "⏳ Attempt $attempt/$max_attempts - Waiting for backend..."
+            sleep 30
+          done
+          
+          if [ $attempt -eq $max_attempts ]; then
+            echo "❌ Backend health check failed"
+            exit 1
+          fi
+
+      - name: Health Check - Frontend
+        run: |
+          echo "🏥 Checking frontend health..."
+          max_attempts=20
+          attempt=0
+          
+          while [ $attempt -lt $max_attempts ]; do
+            if curl -f -s -o /dev/null -w "%{http_code}" https://issuetracker-jn0r.onrender.com | grep -q "200"; then
+              echo "✅ Frontend is healthy!"
+              break
+            fi
+            
+            attempt=$((attempt + 1))
+            echo "⏳ Attempt $attempt/$max_attempts - Waiting for frontend..."
+            sleep 20
+          done
+          
+          if [ $attempt -eq $max_attempts ]; then
+            echo "❌ Frontend health check failed"
+            exit 1
+          fi
+
+      - name: Run Smoke Tests
+        run: |
+          echo "🧪 Running smoke tests..."
+          
+          # Test backend API
+          echo "Testing backend API..."
+          curl -f https://issuetracker-backend.onrender.com/actuator/health || exit 1
+          
+          # Test frontend loading
+          echo "Testing frontend..."
+          curl -f https://issuetracker-jn0r.onrender.com || exit 1
+          
+          echo "✅ All smoke tests passed!"
+
+      - name: Deployment Summary
+        if: always()
+        run: |
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "         🎉 DEPLOYMENT COMPLETE!"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo ""
+          echo "📱 Frontend URL:"
+          echo "   https://issuetracker-jn0r.onrender.com"
+          echo ""
+          echo "⚙️  Backend URL:"
+          echo "   https://issuetracker-backend.onrender.com"
+          echo ""
+          echo "📊 Health Status:"
+          echo "   https://issuetracker-backend.onrender.com/actuator/health"
+          echo ""
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+      - name: Create Deployment Badge
+        if: success()
+        run: |
+          echo "✅ Deployment Status: Success" >> $GITHUB_STEP_SUMMARY
+          echo "🌐 Frontend: https://issuetracker-jn0r.onrender.com" >> $GITHUB_STEP_SUMMARY
+          echo "⚙️ Backend: https://issuetracker-backend.onrender.com" >> $GITHUB_STEP_SUMMARY

@@ -1,0 +1,130 @@
+name: PR Quality Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  pr-checks:
+    name: Pull Request Quality Checks
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for better analysis
+
+      - name: PR Title Check
+        run: |
+          PR_TITLE="${{ github.event.pull_request.title }}"
+          
+          # Check if title follows conventional commits
+          if echo "$PR_TITLE" | grep -qE "^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?: .+"; then
+            echo "✅ PR title follows conventional commits format"
+          else
+            echo "⚠️  PR title should follow format: type(scope): description"
+            echo "Examples:"
+            echo "  - feat(auth): add social login"
+            echo "  - fix(ui): resolve button alignment"
+            echo "  - docs(readme): update installation steps"
+          fi
+
+      - name: Check PR Description
+        run: |
+          PR_BODY="${{ github.event.pull_request.body }}"
+          
+          if [ -z "$PR_BODY" ] || [ "$PR_BODY" = "null" ]; then
+            echo "⚠️  PR description is empty. Please add a description."
+            exit 1
+          else
+            echo "✅ PR has description"
+          fi
+
+      - name: Check for Large Files
+        run: |
+          echo "🔍 Checking for large files..."
+          large_files=$(find . -type f -size +5M -not -path "*/node_modules/*" -not -path "*/.git/*" -not -path "*/target/*" -not -path "*/dist/*")
+          
+          if [ -n "$large_files" ]; then
+            echo "⚠️  Found large files (>5MB):"
+            echo "$large_files"
+            echo "Consider using Git LFS for large files"
+          else
+            echo "✅ No large files found"
+          fi
+
+      - name: Check for Secrets
+        run: |
+          echo "🔐 Checking for exposed secrets..."
+          
+          # Check for common secret patterns
+          if grep -r -E "(password|secret|api_key|token|private_key).*=.*['\"][^'\"]{20,}['\"]" . \
+             --exclude-dir={node_modules,.git,target,dist} \
+             --exclude="*.{md,json,lock,yml,yaml}" 2>/dev/null; then
+            echo "⚠️  Potential secrets found in code!"
+            echo "Please review and move to environment variables"
+            exit 1
+          else
+            echo "✅ No obvious secrets found"
+          fi
+
+      - name: Code Statistics
+        run: |
+          echo "📊 Code Statistics"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          
+          echo ""
+          echo "Java files:"
+          find . -name "*.java" -not -path "*/target/*" | wc -l
+          
+          echo ""
+          echo "TypeScript/JavaScript files:"
+          find . \( -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" \) -not -path "*/node_modules/*" -not -path "*/dist/*" | wc -l
+          
+          echo ""
+          echo "Total lines of code:"
+          find . \( -name "*.java" -o -name "*.ts" -o -name "*.tsx" \) -not -path "*/target/*" -not -path "*/node_modules/*" -not -path "*/dist/*" -exec wc -l {} + | tail -1
+
+      - name: Changed Files Summary
+        run: |
+          echo "📝 Changed Files"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          git diff --name-only origin/${{ github.base_ref }}..HEAD | head -20
+
+      - name: PR Quality Score
+        run: |
+          score=100
+          
+          # Deduct points for issues
+          PR_BODY="${{ github.event.pull_request.body }}"
+          PR_TITLE="${{ github.event.pull_request.title }}"
+          
+          if [ -z "$PR_BODY" ] || [ "$PR_BODY" = "null" ]; then
+            score=$((score - 20))
+          fi
+          
+          if ! echo "$PR_TITLE" | grep -qE "^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)"; then
+            score=$((score - 10))
+          fi
+          
+          files_changed=$(git diff --name-only origin/${{ github.base_ref }}..HEAD | wc -l)
+          if [ $files_changed -gt 50 ]; then
+            score=$((score - 15))
+            echo "⚠️  Large PR: $files_changed files changed"
+          fi
+          
+          echo ""
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "  PR Quality Score: $score/100"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          
+          if [ $score -ge 80 ]; then
+            echo "✅ Excellent PR quality!"
+          elif [ $score -ge 60 ]; then
+            echo "⚠️  Good, but could be improved"
+          else
+            echo "❌ PR needs improvement"
+          fi
+          
+          echo "Quality Score: $score/100" >> $GITHUB_STEP_SUMMARY

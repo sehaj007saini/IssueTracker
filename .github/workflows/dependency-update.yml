@@ -1,0 +1,47 @@
+name: Dependency Updates
+
+on:
+  schedule:
+    # Run every Monday at 9 AM UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  update-dependencies:
+    name: Check for Dependency Updates
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Check Frontend Dependencies
+        working-directory: ./frontend
+        run: |
+          echo "📦 Checking frontend dependencies..."
+          npm outdated || true
+
+      - name: Check Backend Dependencies
+        working-directory: ./backend
+        run: |
+          echo "📦 Checking backend dependencies..."
+          mvn versions:display-dependency-updates || true
+
+      - name: Generate Dependency Report
+        run: |
+          echo "# 📊 Dependency Update Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Generated on: $(date)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check the logs above for outdated dependencies." >> $GITHUB_STEP_SUMMARY
