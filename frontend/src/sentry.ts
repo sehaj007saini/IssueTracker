@@ -1,5 +1,4 @@
 import * as Sentry from "@sentry/react";
-import { BrowserTracing } from "@sentry/tracing";
 
 export const initSentry = () => {
   // Only initialize in production or when DSN is available
@@ -9,8 +8,8 @@ export const initSentry = () => {
     Sentry.init({
       dsn,
       integrations: [
-        new BrowserTracing(),
-        new Sentry.Replay({
+        Sentry.browserTracingIntegration(),
+        Sentry.replayIntegration({
           maskAllText: false,
           blockAllMedia: false,
         }),
@@ -45,21 +44,21 @@ export const initSentry = () => {
         'Network request failed',
       ],
     });
-
-    // Set user context (after authentication)
-    export const setSentryUser = (user: { id: string; email?: string; name?: string }) => {
-      Sentry.setUser({
-        id: user.id,
-        email: user.email,
-        username: user.name,
-      });
-    };
-
-    // Clear user context (on logout)
-    export const clearSentryUser = () => {
-      Sentry.setUser(null);
-    };
   }
+};
+
+// Set user context (after authentication)
+export const setSentryUser = (user: { id: string; email?: string; name?: string }) => {
+  Sentry.setUser({
+    id: user.id,
+    email: user.email,
+    username: user.name,
+  });
+};
+
+// Clear user context (on logout)
+export const clearSentryUser = () => {
+  Sentry.setUser(null);
 };
 
 // Export Sentry for manual error logging

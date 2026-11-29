@@ -50,9 +50,13 @@ const OtpLoginPage: React.FC = () => {
         otp
       });
 
-      // Login successful
-      login(response.data);
+      // Store the auth token and user data
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+      
+      // Navigate to home - the AuthProvider will pick up the stored user
       navigate('/');
+      window.location.reload(); // Reload to ensure AuthContext picks up the new user
     } catch (err: any) {
       setError(err.response?.data?.message || 'Invalid OTP. Please try again.');
     } finally {
