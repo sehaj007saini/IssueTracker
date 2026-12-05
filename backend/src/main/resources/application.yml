@@ -4,7 +4,7 @@ spring:
   
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:Disaster_Management}}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    username: ${SPRING_DATASOURCE_USERNAME:sehaj}
     password: ${SPRING_DATASOURCE_PASSWORD:laknight07}
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -83,6 +83,15 @@ app:
     length: 6
     expiry-minutes: 10
     max-attempts: 3
+  
+  # Privacy & Anonymization Settings
+  privacy:
+    anonymize-for-officers: ${ANONYMIZE_FOR_OFFICERS:true}
+    anonymize-for-citizens: ${ANONYMIZE_FOR_CITIZENS:true}
+    allow-admin-view-identity: ${ALLOW_ADMIN_VIEW_IDENTITY:true}
+    whistleblower-protection: ${WHISTLEBLOWER_PROTECTION:true}
+    # Logs and audit trails will NOT contain citizen PII
+    mask-pii-in-logs: ${MASK_PII_IN_LOGS:true}
 
 # Logging
 logging:
