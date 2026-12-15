@@ -32,6 +32,9 @@ public class AuthService {
     @Autowired
     private AuthenticationManager authenticationManager;
     
+    @Autowired
+    private AnonymizationService anonymizationService;
+    
     @Value("${app.jwt.expiration-ms}")
     private long jwtExpirationMs;
     
@@ -50,6 +53,9 @@ public class AuthService {
         user.setPhone(request.getPhone());
         user.setRole(request.getRole());
         user.setIsActive(true);
+        
+        // Generate anonymous ID before saving
+        user.setAnonymousId(anonymizationService.generateAnonymousIdForUser(user));
         
         User savedUser = userRepository.save(user);
         

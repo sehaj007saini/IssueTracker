@@ -1,64 +1,110 @@
 package com.localproblems.os.service;
 
 import com.localproblems.os.entity.User;
+import com.localproblems.os.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
- * Service to anonymize user data and protect citizen identity from government officials
+ * Service to anonymize user data and protect ALL user identities
  * 
  * Key Features:
- * - Generates anonymous IDs for citizens
+ * - Generates anonymous IDs for ALL users (citizens, officers, admins)
+ * - Stored in database for consistency
+ * - Format: CITIZEN-XXXXXXXX, OFFICER-XXXXXXXX, ADMIN-XXXXXXXX
  * - Masks personal information (email, phone, name)
  * - Role-based data filtering
- * - Whistleblower protection
+ * - Complete identity protection for everyone
  */
 @Service
 public class AnonymizationService {
     
-    // Cache for consistent anonymous IDs per session
-    private final Map<Long, String> anonymousIdCache = new HashMap<>();
+    @Autowired
+    private UserRepository userRepository;
     
     /**
-     * Generate anonymous ID for citizen
-     * Format: "CITIZEN-XXXX" where XXXX is first 8 chars of hashed user ID
+     * Generate or retrieve anonymous ID for any user
+     * Uses database-stored anonymous_id for consistency
+     * Format: "CITIZEN-XXXX", "OFFICER-XXXX", "ADMIN-XXXX"
      */
-    public String generateAnonymousId(Long userId) {
-        if (anonymousIdCache.containsKey(userId)) {
-            return anonymousIdCache.get(userId);
+    public String getAnonymousId(User user) {
+        // Return stored anonymous ID from database
+        if (user.getAnonymousId() != null && !user.getAnonymousId().isEmpty()) {
+            return user.getAnonymousId();
         }
         
+        // If not set (shouldn't happen after migration), generate one
+        String anonymousId = generateAnonymousIdForUser(user);
+        user.setAnonymousId(anonymousId);
+        userRepository.save(user);
+        
+        return anonymousId;
+    }
+    
+    /**
+     * Generate anonymous ID for user based on their role
+     * Format: "ROLE-XXXXXXXX" where XXXXXXXX is first 8 chars of hashed user ID
+     */
+    public String generateAnonymousIdForUser(User user) {
+        try {
+            String prefix = switch (user.getRole()) {
+                case CITIZEN -> "CITIZEN";
+                case OFFICER -> "OFFICER";
+                case ADMIN -> "ADMIN";
+            };
+            
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest((user.getId().toString() + "salt_2026").getBytes());
+            String hashString = Base64.getUrlEncoder().encodeToString(hash);
+            
+            // Take first 8 characters for readability
+            return prefix + "-" + hashString.substring(0, 8).toUpperCase();
+        } catch (NoSuchAlgorithmException e) {
+            // Fallback to simple format
+            String prefix = switch (user.getRole()) {
+                case CITIZEN -> "CITIZEN";
+                case OFFICER -> "OFFICER";
+                case ADMIN -> "ADMIN";
+            };
+            return prefix + "-" + String.format("%08d", user.getId());
+        }
+    }
+    
+    /**
+     * Legacy method - kept for backward compatibility
+     * Now uses database-stored anonymous ID
+     */
+    @Deprecated
+    public String generateAnonymousId(Long userId) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user != null) {
+            return getAnonymousId(user);
+        }
+        
+        // Fallback if user not found
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(userId.toString().getBytes());
             String hashString = Base64.getUrlEncoder().encodeToString(hash);
-            
-            // Take first 8 characters for readability
-            String anonymousId = "CITIZEN-" + hashString.substring(0, 8).toUpperCase();
-            anonymousIdCache.put(userId, anonymousId);
-            
-            return anonymousId;
+            return "USER-" + hashString.substring(0, 8).toUpperCase();
         } catch (NoSuchAlgorithmException e) {
-            // Fallback to simple format
-            return "CITIZEN-" + String.format("%08d", userId);
+            return "USER-" + String.format("%08d", userId);
         }
     }
     
     /**
-     * Get anonymized user data for government officials
-     * Hides: email, phone, real name
-     * Shows: anonymous ID, reputation score, role
+     * Get anonymized user data for display to other users
+     * Hides real identity, shows only anonymous ID
      */
-    public AnonymizedUserData anonymizeForOfficer(User user) {
+    public AnonymizedUserData anonymizeForAnyUser(User user) {
         return AnonymizedUserData.builder()
-                .anonymousId(generateAnonymousId(user.getId()))
-                .displayName("Anonymous Citizen")
-                .role("CITIZEN")
+                .anonymousId(getAnonymousId(user))
+                .displayName(getAnonymousDisplayName(user))
+                .role(user.getRole().name())
                 .reputationScore(user.getReputationScore())
                 .totalReports(user.getTotalReports())
                 .verifiedReports(user.getVerifiedReports())
@@ -67,29 +113,26 @@ public class AnonymizationService {
     }
     
     /**
-     * Get anonymized user data for other citizens
-     * Shows slightly more info than officers, but still protects identity
+     * Get display name based on role
      */
-    public AnonymizedUserData anonymizeForCitizen(User user) {
-        return AnonymizedUserData.builder()
-                .anonymousId(generateAnonymousId(user.getId()))
-                .displayName("Community Member")
-                .role("CITIZEN")
-                .reputationScore(user.getReputationScore())
-                .totalReports(user.getTotalReports())
-                .verifiedReports(user.getVerifiedReports())
-                .accountAgeDays(calculateAccountAgeDays(user))
-                .build();
+    private String getAnonymousDisplayName(User user) {
+        return switch (user.getRole()) {
+            case CITIZEN -> "Anonymous Citizen";
+            case OFFICER -> "Government Officer";
+            case ADMIN -> "System Administrator";
+        };
     }
     
     /**
-     * Get full user data - only for admins and the user themselves
+     * Get full user data - only for the user themselves
+     * Even users cannot see other users' real identities
      */
     public FullUserData getFullData(User user) {
         return FullUserData.builder()
                 .userId(user.getId())
-                .email(maskEmail(user.getEmail())) // Partially masked
-                .phone(maskPhone(user.getPhone()))  // Partially masked
+                .anonymousId(getAnonymousId(user))
+                .email(user.getEmail())  // Full email, not masked (only for self)
+                .phone(user.getPhone())  // Full phone, not masked (only for self)
                 .name(user.getName())
                 .role(user.getRole().name())
                 .reputationScore(user.getReputationScore())
@@ -103,16 +146,59 @@ public class AnonymizationService {
     }
     
     /**
+     * Get minimal data for admins reviewing users
+     * Shows anonymous ID + masked personal data
+     */
+    public FullUserData getDataForAdminReview(User user) {
+        return FullUserData.builder()
+                .userId(user.getId())
+                .anonymousId(getAnonymousId(user))
+                .email(maskEmail(user.getEmail()))
+                .phone(maskPhone(user.getPhone()))
+                .name(maskName(user.getName()))
+                .role(user.getRole().name())
+                .reputationScore(user.getReputationScore())
+                .totalReports(user.getTotalReports())
+                .verifiedReports(user.getVerifiedReports())
+                .rejectedReports(user.getRejectedReports())
+                .spamFlags(user.getSpamFlags())
+                .accountAgeDays(calculateAccountAgeDays(user))
+                .isActive(user.getIsActive())
+                .build();
+    }
+    
+    /**
      * Check if requesting user has permission to see real identity
+     * Now: Only users can see their OWN real data
+     * Everyone else sees anonymous ID only
      */
     public boolean canViewRealIdentity(User.UserRole requesterRole, User targetUser, Long requesterId) {
-        // User can always see their own data
-        if (targetUser.getId().equals(requesterId)) {
-            return true;
+        // User can ONLY see their own data
+        return targetUser.getId().equals(requesterId);
+    }
+    
+    /**
+     * Mask name
+     * Example: John Doe -> J*** D***
+     */
+    private String maskName(String name) {
+        if (name == null || name.isEmpty()) {
+            return "***";
         }
         
-        // Only ADMIN can see other users' real identities
-        return requesterRole == User.UserRole.ADMIN;
+        String[] parts = name.split("\\s+");
+        StringBuilder masked = new StringBuilder();
+        
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i].length() > 0) {
+                masked.append(parts[i].charAt(0)).append("***");
+                if (i < parts.length - 1) {
+                    masked.append(" ");
+                }
+            }
+        }
+        
+        return masked.toString();
     }
     
     /**
@@ -177,10 +263,11 @@ public class AnonymizationService {
     }
     
     /**
-     * Clear cache (for testing or security)
+     * No longer needed - anonymous IDs stored in database
      */
+    @Deprecated
     public void clearCache() {
-        anonymousIdCache.clear();
+        // No-op: IDs are now stored in database, not cached
     }
     
     // DTO Classes
@@ -267,6 +354,7 @@ public class AnonymizationService {
     
     public static class FullUserData {
         private Long userId;
+        private String anonymousId;
         private String email;
         private String phone;
         private String name;
@@ -285,6 +373,7 @@ public class AnonymizationService {
         
         public static class Builder {
             private Long userId;
+            private String anonymousId;
             private String email;
             private String phone;
             private String name;
@@ -299,6 +388,11 @@ public class AnonymizationService {
             
             public Builder userId(Long userId) {
                 this.userId = userId;
+                return this;
+            }
+            
+            public Builder anonymousId(String anonymousId) {
+                this.anonymousId = anonymousId;
                 return this;
             }
             
@@ -360,6 +454,7 @@ public class AnonymizationService {
             public FullUserData build() {
                 FullUserData data = new FullUserData();
                 data.userId = this.userId;
+                data.anonymousId = this.anonymousId;
                 data.email = this.email;
                 data.phone = this.phone;
                 data.name = this.name;
@@ -377,6 +472,7 @@ public class AnonymizationService {
         
         // Getters
         public Long getUserId() { return userId; }
+        public String getAnonymousId() { return anonymousId; }
         public String getEmail() { return email; }
         public String getPhone() { return phone; }
         public String getName() { return name; }

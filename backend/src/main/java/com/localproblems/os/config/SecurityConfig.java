@@ -1,6 +1,7 @@
 package com.localproblems.os.config;
 
 import com.localproblems.os.security.JwtAuthenticationFilter;
+import com.localproblems.os.security.OfficerVerificationFilter;
 import com.localproblems.os.service.CustomUserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,9 @@ public class SecurityConfig {
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
     
+    @Autowired
+    private OfficerVerificationFilter officerVerificationFilter;
+    
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -44,6 +48,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/otp/**").permitAll()
+                        .requestMatchers("/api/verification/register").permitAll()
+                        .requestMatchers("/api/verification/status").authenticated()
+                        .requestMatchers("/api/verification/documents").authenticated()
+                        .requestMatchers("/api/verification/**").hasRole("ADMIN")
                         .requestMatchers("/api/issues/nearby").permitAll()
                         .requestMatchers("/api/issues/**").hasAnyRole("CITIZEN", "OFFICER", "ADMIN")
                         .requestMatchers("/api/officer/**").hasAnyRole("OFFICER", "ADMIN")
@@ -51,7 +59,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(officerVerificationFilter, JwtAuthenticationFilter.class);
         
         return http.build();
     }

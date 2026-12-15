@@ -41,6 +41,29 @@ public class User {
     @Column(name = "is_active")
     private Boolean isActive = true;
     
+    // Anonymous ID for protecting user identity
+    @Column(name = "anonymous_id", unique = true, nullable = false, length = 50)
+    private String anonymousId;
+    
+    // Reputation and reporting metrics
+    @Column(name = "reputation_score")
+    private Integer reputationScore = 50;
+    
+    @Column(name = "total_reports")
+    private Integer totalReports = 0;
+    
+    @Column(name = "verified_reports")
+    private Integer verifiedReports = 0;
+    
+    @Column(name = "rejected_reports")
+    private Integer rejectedReports = 0;
+    
+    @Column(name = "spam_flags")
+    private Integer spamFlags = 0;
+    
+    @Column(name = "last_report_time")
+    private LocalDateTime lastReportTime;
+    
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
