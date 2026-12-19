@@ -42,7 +42,7 @@ public class User {
     private Boolean isActive = true;
     
     // Anonymous ID for protecting user identity
-    @Column(name = "anonymous_id", unique = true, nullable = false, length = 50)
+    @Column(name = "anonymous_id", unique = true, length = 50)
     private String anonymousId;
     
     // Reputation and reporting metrics

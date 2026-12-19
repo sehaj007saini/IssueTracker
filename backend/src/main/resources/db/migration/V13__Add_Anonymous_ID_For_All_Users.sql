@@ -2,13 +2,10 @@
 -- This ensures ALL users (citizens, officers, admins) have anonymous IDs
 -- to protect their identities from each other
 
-ALTER TABLE users ADD COLUMN IF NOT EXISTS anonymous_id VARCHAR(50) UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS anonymous_id VARCHAR(50);
 
--- Create index for faster lookups
+-- Create index for faster lookups (before adding unique constraint)
 CREATE INDEX IF NOT EXISTS idx_users_anonymous_id ON users(anonymous_id);
-
--- Generate anonymous IDs for existing users based on their role
--- Format: CITIZEN-XXXXXXXX, OFFICER-XXXXXXXX, ADMIN-XXXXXXXX
 
 -- Function to generate anonymous ID using MD5 hash of user ID
 CREATE OR REPLACE FUNCTION generate_anonymous_id(user_id BIGINT, user_role VARCHAR(20))
@@ -36,6 +33,9 @@ $$ LANGUAGE plpgsql;
 UPDATE users 
 SET anonymous_id = generate_anonymous_id(id, role::VARCHAR)
 WHERE anonymous_id IS NULL;
+
+-- Add unique constraint after populating data
+ALTER TABLE users ADD CONSTRAINT users_anonymous_id_unique UNIQUE (anonymous_id);
 
 -- Make anonymous_id NOT NULL after populating existing records
 ALTER TABLE users ALTER COLUMN anonymous_id SET NOT NULL;

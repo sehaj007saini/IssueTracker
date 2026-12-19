@@ -27,12 +27,11 @@ public class User {
     private UserRole role;
     @Column(name = "is_active")
     private Boolean isActive = true;
-    @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-    @LastModifiedDate
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    
+    // Anonymous ID for protecting user identity
+    @Column(name = "anonymous_id", unique = true, length = 50)
+    private String anonymousId;
+    
     @Column(name = "reputation_score")
     private Integer reputationScore = 50;
     @Column(name = "total_reports")
@@ -45,6 +44,13 @@ public class User {
     private Integer spamFlags = 0;
     @Column(name = "last_report_time")
     private LocalDateTime lastReportTime;
+    
+    @CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+    @LastModifiedDate
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
 
     public enum UserRole {
@@ -77,6 +83,10 @@ public class User {
 
     public Boolean getIsActive() {
         return this.isActive;
+    }
+    
+    public String getAnonymousId() {
+        return this.anonymousId;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -137,6 +147,10 @@ public class User {
 
     public void setIsActive(final Boolean isActive) {
         this.isActive = isActive;
+    }
+    
+    public void setAnonymousId(final String anonymousId) {
+        this.anonymousId = anonymousId;
     }
 
     public void setCreatedAt(final LocalDateTime createdAt) {
