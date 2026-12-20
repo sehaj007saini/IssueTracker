@@ -39,6 +39,28 @@ spring:
     type: caffeine
     caffeine:
       spec: maximumSize=1000,expireAfterWrite=5m
+  
+  # Email configuration (optional)
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+  
+  # Async configuration
+  task:
+    execution:
+      pool:
+        core-size: 5
+        max-size: 10
+        queue-capacity: 25
 
 server:
   port: ${PORT:8080}
@@ -48,6 +70,10 @@ server:
   shutdown: graceful
 
 # Application Configuration
+app:
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:noreply@issuetracker.com}
 app:
   jwt:
     secret: ${JWT_SECRET:your-secret-key-change-this-in-production-min-256-bits-long}

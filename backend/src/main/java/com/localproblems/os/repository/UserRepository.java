@@ -18,4 +18,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByPhone(String phone);
     
     Optional<User> findByIdAndRole(Long id, User.UserRole role);
+    
+    long countByRole(User.UserRole role);
 }

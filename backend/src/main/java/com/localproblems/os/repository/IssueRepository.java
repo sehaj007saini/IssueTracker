@@ -74,4 +74,9 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
      * Find issues assigned to an officer
      */
     List<Issue> findByAssignedOfficer_Id(Long officerId);
+    
+    /**
+     * Count issues by status
+     */
+    long countByStatus(Issue.IssueStatus status);
 }
