@@ -154,13 +154,6 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         
-        <!-- Lombok (Optional - for reducing boilerplate) -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
-        </dependency>
-        
         <!-- Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -188,6 +181,9 @@
                     <source>17</source>
                     <target>17</target>
                     <release>17</release>
+                    <excludes>
+                        <exclude>**/java-original/**/*.java</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
         </plugins>
