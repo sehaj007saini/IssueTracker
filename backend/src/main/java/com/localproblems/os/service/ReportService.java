@@ -50,7 +50,7 @@ public class ReportService {
         issues.put("open", issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.OPEN));
         issues.put("inProgress", issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.IN_PROGRESS));
         issues.put("resolved", issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.RESOLVED));
-        issues.put("closed", issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.CLOSED));
+        issues.put("reopened", issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.REOPENED));
         analytics.put("issues", issues);
         
         // Activity statistics
@@ -88,11 +88,11 @@ public class ReportService {
         
         long totalIssues = issueRepository.count();
         long resolvedIssues = issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.RESOLVED);
-        long closedIssues = issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.CLOSED);
+        long reopenedIssues = issueRepository.countByStatus(com.localproblems.os.entity.Issue.IssueStatus.REOPENED);
         
         stats.put("total", totalIssues);
         stats.put("resolved", resolvedIssues);
-        stats.put("closed", closedIssues);
+        stats.put("reopened", reopenedIssues);
         stats.put("resolutionRate", totalIssues > 0 ? (resolvedIssues * 100.0 / totalIssues) : 0);
         stats.put("averageResolutionTime", "N/A"); // Would calculate from actual data
         stats.put("generatedAt", LocalDateTime.now());

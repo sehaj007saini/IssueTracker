@@ -59,7 +59,8 @@ public class EmailService {
         if (!emailEnabled || mailSender == null) return;
         
         try {
-            String subject = "New Issue Reported: " + issue.getTitle();
+            String issueTitle = "Issue #" + issue.getId() + " - " + (issue.getCategory() != null ? issue.getCategory().getName() : "New Issue");
+            String subject = "New Issue Reported: " + issueTitle;
             String body = buildIssueNotificationBody(issue);
             sendEmail(officerEmail, subject, body);
             logger.info("Issue notification sent to officer: {}", officerEmail);
@@ -76,7 +77,8 @@ public class EmailService {
         if (!emailEnabled || mailSender == null) return;
         
         try {
-            String subject = "Issue Status Updated: " + issue.getTitle();
+            String issueTitle = "Issue #" + issue.getId() + " - " + (issue.getCategory() != null ? issue.getCategory().getName() : "Issue");
+            String subject = "Issue Status Updated: " + issueTitle;
             String body = buildStatusUpdateBody(issue);
             sendEmail(reporterEmail, subject, body);
             logger.info("Status update sent to: {}", reporterEmail);
@@ -248,11 +250,11 @@ public class EmailService {
             </body>
             </html>
             """,
-            issue.getTitle(),
+            "Issue #" + issue.getId() + " - " + (issue.getCategory() != null ? issue.getCategory().getName() : "New Issue"),
             issue.getCategory() != null ? issue.getCategory().getName() : "Uncategorized",
-            issue.getPriority() != null ? issue.getPriority().name() : "MEDIUM",
-            issue.getLocationName() != null ? issue.getLocationName() : "Not specified",
-            issue.getDescription(),
+            issue.getSeverity() != null ? issue.getSeverity().name() : "MEDIUM",
+            issue.getAddress() != null ? issue.getAddress() : "Not specified",
+            issue.getDescriptionSummary() != null ? issue.getDescriptionSummary() : "No description available",
             issue.getId()
         );
     }
@@ -281,7 +283,7 @@ public class EmailService {
             </body>
             </html>
             """,
-            issue.getTitle(),
+            "Issue #" + issue.getId() + " - " + (issue.getCategory() != null ? issue.getCategory().getName() : "Issue"),
             issue.getStatus() != null ? issue.getStatus().name() : "PENDING",
             issue.getId()
         );
