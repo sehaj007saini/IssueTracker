@@ -79,4 +79,14 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
      * Count issues by status
      */
     long countByStatus(Issue.IssueStatus status);
+    
+    /**
+     * Count issues by assigned officer and status
+     */
+    int countByAssignedOfficerIdAndStatus(Long officerId, Issue.IssueStatus status);
+    
+    /**
+     * Count issues by assigned officer and status in list
+     */
+    int countByAssignedOfficerIdAndStatusIn(Long officerId, List<Issue.IssueStatus> statuses);
 }
