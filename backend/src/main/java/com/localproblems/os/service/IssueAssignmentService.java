@@ -2,6 +2,7 @@ package com.localproblems.os.service;
 
 import com.localproblems.os.entity.Department;
 import com.localproblems.os.entity.Issue;
+import com.localproblems.os.entity.Notification;
 import com.localproblems.os.entity.User;
 import com.localproblems.os.exception.ResourceNotFoundException;
 import com.localproblems.os.repository.IssueRepository;
@@ -186,8 +187,8 @@ public class IssueAssignmentService {
             );
             
             notificationService.createNotification(
-                officer.getId(),
-                "ISSUE_ASSIGNED",
+                officer,
+                Notification.NotificationType.ISSUE_ASSIGNMENT,
                 "New Issue Assignment",
                 message,
                 issue.getId()

@@ -1,6 +1,7 @@
 package com.localproblems.os.service;
 
 import com.localproblems.os.entity.Issue;
+import com.localproblems.os.entity.Notification;
 import com.localproblems.os.repository.IssueRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -129,8 +130,8 @@ public class PriorityEscalationService {
             );
             
             notificationService.createNotification(
-                issue.getAssignedOfficer().getId(),
-                "ISSUE_PRIORITY_ESCALATED",
+                issue.getAssignedOfficer(),
+                Notification.NotificationType.ISSUE_UPDATE,
                 "Priority Escalation Alert",
                 message,
                 issue.getId()
