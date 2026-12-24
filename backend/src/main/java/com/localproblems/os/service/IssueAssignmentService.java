@@ -188,7 +188,7 @@ public class IssueAssignmentService {
             
             notificationService.createNotification(
                 officer,
-                Notification.NotificationType.ISSUE_ASSIGNMENT,
+                Notification.NotificationType.ISSUE_ASSIGNED,
                 "New Issue Assignment",
                 message,
                 issue.getId()

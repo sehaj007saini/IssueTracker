@@ -131,7 +131,7 @@ public class PriorityEscalationService {
             
             notificationService.createNotification(
                 issue.getAssignedOfficer(),
-                Notification.NotificationType.ISSUE_UPDATE,
+                Notification.NotificationType.ISSUE_UPDATED,
                 "Priority Escalation Alert",
                 message,
                 issue.getId()
